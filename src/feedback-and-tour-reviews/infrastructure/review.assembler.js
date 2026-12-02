@@ -1,62 +1,70 @@
 import { Review } from "../domain/model/review.entity.js";
 
 /**
- * Converts API resources (reviews + comments) into Review entities and back.
+ * Converts Tourmate Platform review resources into Review entities and back.
+ * A review resource has the shape { id, userId, tourId, rating, createdAt, comments: [{ id, reviewId, content, createdAt }] }.
  *
  * @class ReviewAssembler
  */
 export class ReviewAssembler {
     /**
-     * @param {Object} resource - Review resource from the API.
-     * @param {Array<Object>} comments - Comment resources from the API.
+     * @param {Object} resource - Review resource from the API (includes its comments).
      * @returns {Review}
      */
-    static toEntityFromResource(resource, comments = []) {
-        const comment = comments.find(item => String(item.reviewId) === String(resource.id));
+    static toEntityFromResource(resource) {
+        const comments = Array.isArray(resource.comments) ? resource.comments : [];
+        const comment = comments[0];
         return new Review({
-            ...resource,
+            id: resource.id,
+            userId: resource.userId,
+            tourId: resource.tourId,
+            rating: resource.rating,
+            createdAt: resource.createdAt ?? '',
             comment: comment ? comment.content : '',
             commentId: comment ? comment.id : null
         });
     }
 
     /**
-     * @param {import('axios').AxiosResponse} reviewsResponse
-     * @param {import('axios').AxiosResponse} commentsResponse
+     * @param {import('axios').AxiosResponse} response - Response of GET /reviews.
      * @returns {Array<Review>}
      */
-    static toEntitiesFromResponse(reviewsResponse, commentsResponse) {
-        if (reviewsResponse.status !== 200) {
-            console.error(`${reviewsResponse.status}, ${reviewsResponse.statusText}`);
+    static toEntitiesFromResponse(response) {
+        if (response.status !== 200) {
+            console.error(`${response.status}, ${response.statusText}`);
             return [];
         }
-        const comments = commentsResponse.status === 200 ? commentsResponse.data : [];
-        return reviewsResponse.data.map(resource => this.toEntityFromResource(resource, comments));
+        const resources = Array.isArray(response.data) ? response.data : [];
+        return resources.map(resource => this.toEntityFromResource(resource));
     }
 
     /**
      * @param {Review} review
-     * @returns {Object} Resource for the reviews endpoint.
+     * @returns {Object} Resource for POST /reviews.
      */
-    static toReviewResource(review) {
+    static toCreateResource(review) {
+        const comment = review.comment.trim();
         return {
             userId: review.userId,
             tourId: review.tourId,
             rating: review.rating,
-            createdAt: review.createdAt
+            comment: comment.length > 0 ? comment : null
         };
     }
 
     /**
      * @param {Review} review
-     * @param {number} reviewId - Identifier of the review the comment belongs to.
-     * @returns {Object} Resource for the comments endpoint.
+     * @returns {Object} Resource for PUT /reviews/{id}.
      */
-    static toCommentResource(review, reviewId) {
-        return {
-            reviewId: reviewId,
-            content: review.comment.trim(),
-            createdAt: review.createdAt
-        };
+    static toRatingResource(review) {
+        return { rating: review.rating };
+    }
+
+    /**
+     * @param {Review} review
+     * @returns {Object} Resource for the comments of a review.
+     */
+    static toCommentResource(review) {
+        return { content: review.comment.trim() };
     }
 }
