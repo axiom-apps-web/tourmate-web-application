@@ -37,6 +37,7 @@ const useTourMonitoringStore = defineStore('tourMonitoring', () => {
      * @type {import('vue').Ref<Participant[]>}
      */
     const participants = ref([]);
+    const participantErrors = ref([]);
 
     const guides = ref([]);
 
@@ -222,13 +223,17 @@ const useTourMonitoringStore = defineStore('tourMonitoring', () => {
      */
     async function addParticipant(participant) {
         try {
-            const response = await tourMonitoringApi.createParticipant(participant)
+            const payload = {
+                tourScheduleId: participant.tourScheduleId,
+                userId: participant.userId
+            };
+            const response = await tourMonitoringApi.createParticipant(payload)
             const resource = response.data;
             const newParticipant = ParticipantAssembler.toEntityFromResource(resource);
             participants.value.push(newParticipant);
             return true;
         } catch (error) {
-            errors.value.push(error);
+            participantErrors.value.push(error);
             return false;
         }
     }
@@ -240,14 +245,15 @@ const useTourMonitoringStore = defineStore('tourMonitoring', () => {
      */
     async function updateParticipant(participant) {
         try {
-            const response = await tourMonitoringApi.updateParticipant(participant)
+            const payload = ParticipantAssembler.toResourceFromEntity(participant);
+            const response = await tourMonitoringApi.updateParticipant(payload)
             const resource = response.data;
             const updatedParticipant = ParticipantAssembler.toEntityFromResource(resource);
-            const index = participants.value.findIndex(t => t["id"] === updatedParticipant.id);
+            const index = participants.value.findIndex(t => String(t.id) === String(updatedParticipant.id));
             if (index !== -1) participants.value[index] = updatedParticipant;
             return true;
         } catch (error) {
-            errors.value.push(error);
+            participantErrors.value.push(error);
             return false;
         }
     }
@@ -260,18 +266,23 @@ const useTourMonitoringStore = defineStore('tourMonitoring', () => {
     async function deleteParticipant(participant) {
         try {
             await tourMonitoringApi.deleteParticipant(participant.id)
-            const index = participants.value.findIndex(t => t["id"] === participant.id);
+            const index = participants.value.findIndex(t => String(t.id) === String(participant.id));
             if (index !== -1) participants.value.splice(index, 1);
             return true;
         } catch (error) {
-            errors.value.push(error);
+            participantErrors.value.push(error);
             return false;
         }
+    }
+
+    function clearParticipantErrors() {
+        participantErrors.value = [];
     }
 
     return {
         activeTours,
         participants,
+        participantErrors,
         guides,
         tourSchedules,
         errors,
@@ -294,6 +305,7 @@ const useTourMonitoringStore = defineStore('tourMonitoring', () => {
         addParticipant,
         updateParticipant,
         deleteParticipant,
+        clearParticipantErrors,
         getParticipantById
     }
 });

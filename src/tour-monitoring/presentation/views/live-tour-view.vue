@@ -8,6 +8,7 @@ import useTourManagementStore from "../../../tour-management/application/tour-ma
 import useIamStore from "../../../iam/application/iam.store.js";
 import {Participant} from "../../domain/model/participant.entity.js";
 import useProfileStore from "../../../profiles/application/profile.store.js";
+import {UserRole} from "../../../iam/domain/model/value-object/user-role.js";
 
 const route = useRoute();
 const {t, locale} = useI18n();
@@ -16,17 +17,18 @@ const tourManagementStore = useTourManagementStore();
 const iamStore = useIamStore();
 const profileStore = useProfileStore();
 
-const {activeTours, activeToursLoaded, participants, participantsLoaded, errors: monitoringErrors} =
+const {activeTours, activeToursLoaded, participants, participantsLoaded, participantErrors, errors: monitoringErrors} =
     storeToRefs(monitoringStore);
 const {tours, toursLoaded, tourSchedules, tourSchedulesLoaded, errors: tourErrors} =
     storeToRefs(tourManagementStore);
 const {tourGuides, tourGuidesLoaded, users, usersLoaded, errors: iamErrors} = storeToRefs(iamStore);
-const {profiles,profilesLoaded, errors: profileErrors}=storeToRefs(profileStore);
+const {profiles, profilesLoaded, errors: profileErrors} = storeToRefs(profileStore);
 
 const participantSearch = ref('');
 const participantDialogVisible = ref(false);
 const participantSaving = ref(false);
 const editingParticipantId = ref(null);
+const participantValidationError = ref('');
 const participantForm = ref({userId: null, joinedAt: ''});
 const errors = computed(() => [
   ...monitoringErrors.value,
@@ -41,7 +43,7 @@ const allDataLoaded = computed(() =>
       tourSchedulesLoaded.value &&
       tourGuidesLoaded.value &&
       usersLoaded.value &&
-    profilesLoaded.value
+      profilesLoaded.value
 );
 const isLoading = computed(() => !allDataLoaded.value && errors.value.length === 0);
 
@@ -71,16 +73,46 @@ const expeditionParticipants = computed(() =>
     )
 );
 
+function isTouristRole(role) {
+  const normalizedRole = String(role).trim().toUpperCase();
+  return normalizedRole === 'TOURIST' || normalizedRole === String(UserRole.TOURIST);
+}
+
+function isTouristUser(userId) {
+  const user = users.value.find(item => String(item.id) === String(userId));
+  return Boolean(user && isTouristRole(user.role));
+}
+
+const travelerOptions = computed(() => profiles.value
+    .filter(profile =>
+      profile.userId !== null &&
+      profile.userId !== undefined &&
+      isTouristUser(profile.userId)
+    )
+    .map(profile => {
+      const name = profile.fullName?.trim() ||
+          [profile.firstName, profile.lastName].filter(Boolean).join(' ').trim();
+      return {
+        userId: String(profile.userId),
+        label: name || profile.email || t('liveMonitoring.participant_id', {id: profile.userId}),
+      };
+    }));
+
 const guideName = computed(() => {
   const guide = tourGuides.value.find(item => String(item.id) === String(activeTour.value?.guideId));
-  const user = guide?.user ?? profiles.value.find(item => String(item.id) === String(guide?.userId));
-  return [user?.firstName, user?.lastName].filter(Boolean).join(' ') || t('liveMonitoring.guide_unassigned');
+  const profile = profiles.value.find(item => String(item.userId) === String(guide?.userId));
+  const name = profile?.fullName?.trim() ||
+      [profile?.firstName, profile?.lastName].filter(Boolean).join(' ').trim();
+  return name || t('liveMonitoring.guide_unassigned');
 });
 
 function participantName(participant) {
-  const user = participant.user ??
-      profiles.value.find(item => String(item.id) === String(participant.userId));
-  return [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
+  const profile = profiles.value.find(item => String(item.userId) === String(participant.userId));
+  const profileName = profile?.fullName?.trim() ||
+      [profile?.firstName, profile?.lastName].filter(Boolean).join(' ').trim();
+  const userName = [participant.user?.firstName, participant.user?.lastName]
+      .filter(Boolean).join(' ').trim();
+  return profileName || userName || profile?.email || participant.user?.email ||
       t('liveMonitoring.participant_id', {id: participant.id});
 }
 
@@ -118,36 +150,58 @@ function toLocalDateTime(value) {
 
 function openNewParticipant() {
   editingParticipantId.value = null;
+  participantValidationError.value = '';
   participantForm.value = {userId: null, joinedAt: toLocalDateTime(new Date().toISOString())};
   participantDialogVisible.value = true;
 }
 
 function openEditParticipant(participant) {
   editingParticipantId.value = participant.id;
-  participantForm.value = {userId: participant.userId, joinedAt: toLocalDateTime(participant.joinedAt)};
+  participantValidationError.value = '';
+  participantForm.value = {userId: String(participant.userId), joinedAt: toLocalDateTime(participant.joinedAt)};
   participantDialogVisible.value = true;
 }
 
 async function saveParticipant() {
+  participantValidationError.value = '';
   if (!participantForm.value.userId || !participantForm.value.joinedAt || !activeTour.value) return;
+  if (!isTouristUser(participantForm.value.userId)) {
+    participantValidationError.value = t('liveMonitoring.participant_must_be_tourist');
+    return;
+  }
+  monitoringStore.clearParticipantErrors();
   participantSaving.value = true;
-  const participant = new Participant({
-    id: editingParticipantId.value,
-    userId: Number(participantForm.value.userId),
-    joinedAt: new Date(participantForm.value.joinedAt).toISOString(),
-    tourScheduleId: activeTour.value.tourScheduleId
-  });
-  const saved = editingParticipantId.value
-      ? await monitoringStore.updateParticipant(participant)
-      : await monitoringStore.addParticipant(participant);
-  participantSaving.value = false;
-  if (saved) participantDialogVisible.value = false;
+  try {
+    const participant = new Participant({
+      id: editingParticipantId.value,
+      userId: Number(participantForm.value.userId),
+      joinedAt: new Date(participantForm.value.joinedAt).toISOString(),
+      tourScheduleId: activeTour.value.tourScheduleId
+    });
+    const saved = editingParticipantId.value
+        ? await monitoringStore.updateParticipant(participant)
+        : await monitoringStore.addParticipant(participant);
+    if (saved) participantDialogVisible.value = false;
+  } finally {
+    participantSaving.value = false;
+  }
 }
 
 async function removeParticipant(participant) {
   if (window.confirm(t('liveMonitoring.remove_participant_confirmation', {name: participantName(participant)}))) {
+    monitoringStore.clearParticipantErrors();
     await monitoringStore.deleteParticipant(participant);
   }
+}
+
+function participantErrorMessage(error) {
+  const data = error?.response?.data;
+  if (typeof data === 'string' && data.trim()) return data.trim();
+  if (data && typeof data === 'object') {
+    const detail = data.detail || data.message || data.title || data.error;
+    if (typeof detail === 'string' && detail.trim()) return detail.trim();
+  }
+  return error?.message || t('liveMonitoring.participant_action_failed');
 }
 
 onMounted(() => {
@@ -157,6 +211,7 @@ onMounted(() => {
   if (!tourSchedulesLoaded.value) tourManagementStore.fetchTourSchedules();
   if (!tourGuidesLoaded.value) iamStore.fetchTourGuides();
   if (!usersLoaded.value) iamStore.fetchUsers();
+  if (!profilesLoaded.value) profileStore.fetchProfiles();
 });
 </script>
 
@@ -309,6 +364,9 @@ onMounted(() => {
               </div>
             </li>
           </ul>
+          <div v-if="participantErrors.length" class="participant-form__error" role="alert">
+            {{ participantErrors.map(participantErrorMessage).join(', ') }}
+          </div>
 
           <footer class="live-participants__footer">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
@@ -320,14 +378,25 @@ onMounted(() => {
       <pv-dialog v-model:visible="participantDialogVisible" modal :header="t(editingParticipantId ? 'liveMonitoring.edit_participant' : 'liveMonitoring.new_participant')" :style="{width: 'min(32rem, 94vw)'}">
         <form class="participant-form" @submit.prevent="saveParticipant">
           <label for="participant-user">{{ t('liveMonitoring.traveler') }}</label>
-          <select id="participant-user" v-model="participantForm.userId" required>
+          <select
+              id="participant-user"
+              v-model="participantForm.userId"
+              required
+              @change="participantValidationError = ''"
+          >
             <option :value="null" disabled>{{ t('liveMonitoring.select_traveler') }}</option>
-            <option v-for="user in users" :key="user.id" :value="user.id">
-              {{ [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || `User #${user.id}` }}
+            <option v-for="traveler in travelerOptions" :key="traveler.userId" :value="traveler.userId">
+              {{ traveler.label }}
             </option>
           </select>
+          <small v-if="participantValidationError" class="participant-form__error" role="alert">
+            {{ participantValidationError }}
+          </small>
           <label for="participant-joined-at">{{ t('liveMonitoring.joined_at_field') }}</label>
           <input id="participant-joined-at" v-model="participantForm.joinedAt" type="datetime-local" required>
+          <div v-if="participantErrors.length" class="participant-form__error" role="alert">
+            {{ participantErrors.map(participantErrorMessage).join(', ') }}
+          </div>
           <div class="participant-form__actions">
             <pv-button type="submit" :label="t(editingParticipantId ? 'liveMonitoring.save_changes' : 'liveMonitoring.add_participant_submit')" icon="pi pi-save" :loading="participantSaving" />
             <pv-button type="button" :label="t('common.cancel')" severity="secondary" outlined @click="participantDialogVisible = false" />
@@ -721,6 +790,11 @@ onMounted(() => {
   margin-top: 0.3rem;
   color: var(--tm-text);
   font-weight: 600;
+}
+
+.participant-form__error {
+  color: var(--tm-danger);
+  font-size: 0.85rem;
 }
 
 .participant-form__actions {

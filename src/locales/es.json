@@ -281,6 +281,7 @@
     "new_participant": "Agregar participante",
     "traveler": "Viajero",
     "select_traveler": "Selecciona un viajero",
+    "participant_must_be_tourist": "Solo se pueden agregar usuarios con el rol de turista.",
     "joined_at_field": "Fecha de inscripción",
     "save_changes": "Guardar cambios",
     "add_participant_submit": "Agregar participante",
@@ -319,7 +320,8 @@
     "map_data_notice": "Vista esquemática; no hay datos cartográficos ni de ruta disponibles.",
     "participant_on_tour": "En el tour",
     "joined_date_unavailable": "Fecha de inscripción no disponible",
-    "load_error": "No se pudieron cargar los datos del tour"
+    "load_error": "No se pudieron cargar los datos del tour",
+    "participant_action_failed": "No se pudo guardar el participante."
   },
   "reviews": {
     "list_title": "Gestión de Reseñas y Feedback",

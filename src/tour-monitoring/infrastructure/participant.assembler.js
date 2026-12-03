@@ -37,11 +37,12 @@ export class ParticipantAssembler {
      * @returns {Object} Resource payload.
      */
     static toResourceFromEntity(entity) {
-        return {
-            id: entity.id,
+        const resource = {
             userId: entity.userId,
             joinedAt: entity.joinedAt,
             tourScheduleId: entity.tourScheduleId
         };
+        if (entity.id !== null && entity.id !== undefined) resource.id = entity.id;
+        return resource;
     }
 }

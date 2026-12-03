@@ -280,6 +280,7 @@
     "new_participant": "Add participant",
     "traveler": "Traveler",
     "select_traveler": "Select a traveler",
+    "participant_must_be_tourist": "Only users with the tourist role can be added as participants.",
     "joined_at_field": "Joined at",
     "save_changes": "Save changes",
     "add_participant_submit": "Add participant",
@@ -318,7 +319,8 @@
     "map_data_notice": "Schematic view; map and route data are not available.",
     "participant_on_tour": "On tour",
     "joined_date_unavailable": "Join date unavailable",
-    "load_error": "Could not load live tour data"
+    "load_error": "Could not load live tour data",
+    "participant_action_failed": "Could not save the participant."
   },
   "reviews": {
     "list_title": "Review & Feedback Management",
