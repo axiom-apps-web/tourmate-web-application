@@ -112,34 +112,7 @@ export const useSafetyMonitoringStore = defineStore('safetyMonitoring', () => {
         try {
             const created = await api.createTelemetry(record);
             telemetry.value.unshift(created);
-
-            if (created.heartRate >= 120 || created.heartRate <= 40 || created.bloodOxygen < 90) {
-                await createSafetyAlert({
-                    ...(created.incidentId !== undefined ? { incidentId: created.incidentId } : {}),
-                    expeditionId: created.expeditionId,
-                    touristId: created.touristId,
-                    type: 'HEALTH_CRITICAL',
-                    severity: 'CRITICAL',
-                    message: 'safety.alert_messages.health_critical',
-                    createdAt: new Date().toISOString(),
-                    status: 'ACTIVE',
-                    sourceRecordId: created.id
-                });
-            }
-
-            if (created.connectivity === 'DISCONNECTED') {
-                await createSafetyAlert({
-                    ...(created.incidentId !== undefined ? { incidentId: created.incidentId } : {}),
-                    expeditionId: created.expeditionId,
-                    touristId: created.touristId,
-                    type: 'COMMUNICATION_LOST',
-                    severity: 'HIGH',
-                    message: 'safety.alert_messages.communication_lost',
-                    createdAt: new Date().toISOString(),
-                    status: 'ACTIVE',
-                    sourceRecordId: created.id
-                });
-            }
+            alerts.value = await api.getAlerts();
 
             const updatedWearable = {
                 ...wearable,
@@ -148,7 +121,7 @@ export const useSafetyMonitoringStore = defineStore('safetyMonitoring', () => {
                 lastSyncAt: created.recordedAt
             };
             const savedWearable = await api.updateWearable(updatedWearable);
-            wearables.value = wearables.value.map(item => String(item.id) === String(savedWearable.id) ? savedWearable : item);
+            wearables.value.unshift(savedWearable);
         } catch (error) {
             errors.value.push(error);
             console.error('Error ingesting telemetry', error);
@@ -158,7 +131,7 @@ export const useSafetyMonitoringStore = defineStore('safetyMonitoring', () => {
     async function updateTelemetry(record) {
         try {
             const saved = await api.updateTelemetry(record);
-            telemetry.value = telemetry.value.map(item => String(item.id) === String(saved.id) ? saved : item);
+            telemetry.value.unshift(saved);
         } catch (error) {
             errors.value.push(error);
         }
@@ -173,9 +146,7 @@ export const useSafetyMonitoringStore = defineStore('safetyMonitoring', () => {
                 lastSyncAt: wearable.lastSyncAt ?? new Date().toISOString()
             };
             const saved = wearable.id ? await api.updateWearable(payload) : await api.createWearable(payload);
-            wearables.value = wearable.id
-                ? wearables.value.map(item => String(item.id) === String(saved.id) ? saved : item)
-                : [saved, ...wearables.value];
+            wearables.value.unshift(saved);
         } catch (error) {
             errors.value.push(error);
         }
