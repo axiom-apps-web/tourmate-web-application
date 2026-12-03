@@ -9,15 +9,20 @@ export class SafetyMonitoringApi extends BaseApi {
 
     async getSafetyData() {
         try {
-            const response = await this.http.get('/locations');
-            const rows = response.data || [];
+            const [locationsResponse, alertsResponse, telemetryResponse, wearablesResponse] = await Promise.all([
+                this.http.get('/locations'),
+                this.http.get('/alerts'),
+                this.http.get('/telemetry'),
+                this.http.get('/wearables')
+            ]);
+            const wearables = wearablesResponse.data.map(wearable => this.#mapWearable(wearable));
             return {
-                locations: rows
-                    .map(row => this.#mapLocation(row))
+                locations: locationsResponse.data
+                    .map(location => this.#mapLocation(location))
                     .filter(location => location !== null),
-                alerts: this.#readStoredRecords(rows, 'alerts'),
-                telemetry: this.#readStoredRecords(rows, 'telemetry'),
-                wearables: this.#readStoredRecords(rows, 'wearables')
+                alerts: alertsResponse.data.map(alert => this.#mapAlert(alert)),
+                telemetry: telemetryResponse.data.map(record => this.#mapTelemetry(record, wearables)),
+                wearables
             };
         } catch (error) {
             console.error('Error loading safety monitoring data', error);
@@ -31,10 +36,7 @@ export class SafetyMonitoringApi extends BaseApi {
             latitude: String(location.latitude),
             longitude: String(location.longitude),
             expectedLatitude: location.expectedLatitude !== undefined ? String(location.expectedLatitude) : '',
-            expectedLongitude: location.expectedLongitude !== undefined ? String(location.expectedLongitude) : '',
-            alerts: '',
-            telemetry: '',
-            wearables: ''
+            expectedLongitude: location.expectedLongitude !== undefined ? String(location.expectedLongitude) : ''
         };
         const response = await this.http.post('/locations', payload);
         const created = this.#mapLocation(response.data);
@@ -61,86 +63,114 @@ export class SafetyMonitoringApi extends BaseApi {
     }
 
     async createAlert(alert) {
-        return this.#createStoredRecord('alerts', alert);
+        const response = await this.http.post('/alerts', {
+            expeditionId: alert.expeditionId,
+            userId: alert.touristId,
+            incidentId: alert.incidentId ?? null,
+            type: alert.type,
+            message: alert.message
+        });
+        return this.#mapAlert(response.data, alert);
+    }
+
+    async getAlerts() {
+        const response = await this.http.get('/alerts');
+        return response.data.map(alert => this.#mapAlert(alert));
     }
 
     async updateAlert(alert) {
-        return this.#updateStoredRecord('alerts', alert);
+        const action = alert.status === 'RESOLVED' ? 'resolve' : 'acknowledge';
+        const response = await this.http.patch(`/alerts/${alert.id}/${action}`);
+        return this.#mapAlert(response.data, alert);
     }
 
     async createTelemetry(record) {
-        return this.#createStoredRecord('telemetry', record);
+        const response = await this.http.post('/telemetry', {
+            expeditionId: record.expeditionId,
+            userId: record.touristId,
+            heartRate: record.heartRate,
+            bloodOxygen: record.bloodOxygen,
+            connectivity: record.connectivity,
+            distanceFromRouteMeters: record.distanceFromRouteMeters ?? null,
+            recordedAt: record.recordedAt
+        });
+        return this.#mapTelemetry(response.data, [], record);
     }
 
     async updateTelemetry(record) {
-        return this.#updateStoredRecord('telemetry', record);
+        return this.createTelemetry(record);
     }
 
     async createWearable(wearable) {
-        return this.#createStoredRecord('wearables', wearable);
+        const response = await this.http.post('/wearables', {
+            expeditionId: wearable.activeExpeditionId,
+            userId: wearable.touristId,
+            deviceSerial: wearable.deviceId,
+            batteryLevel: wearable.batteryLevel,
+            status: wearable.connectivity,
+            lastSyncedAt: wearable.lastSyncAt
+        });
+        return this.#mapWearable(response.data, wearable);
     }
 
     async updateWearable(wearable) {
-        return this.#updateStoredRecord('wearables', wearable);
+        return this.createWearable(wearable);
     }
 
     async deleteWearable(id) {
-        return this.http.delete(`/locations/${id}`);
+        return this.http.delete(`/wearables/${id}`);
     }
 
-    async #createStoredRecord(field, record) {
-        const storageRow = {
-            expeditionId: 0,
-            touristId: 0,
-            latitude: '',
-            longitude: '',
-            recordedAt: new Date().toISOString(),
-            expectedLatitude: '',
-            expectedLongitude: '',
-            alerts: field === 'alerts' ? JSON.stringify(record) : '',
-            telemetry: field === 'telemetry' ? JSON.stringify(record) : '',
-            wearables: field === 'wearables' ? JSON.stringify(record) : ''
+    #mapAlert(alert, fallback = {}) {
+        const criticalTypes = ['HEALTH_CRITICAL'];
+        const highTypes = ['ROUTE_DEVIATION', 'COMMUNICATION_LOST'];
+        return {
+            ...fallback,
+            id: alert.id,
+            incidentId: alert.incidentId ?? fallback.incidentId,
+            expeditionId: alert.expeditionId,
+            touristId: alert.userId ?? fallback.touristId,
+            type: alert.type,
+            severity: criticalTypes.includes(alert.type) ? 'CRITICAL' : highTypes.includes(alert.type) ? 'HIGH' : (fallback.severity ?? 'MEDIUM'),
+            message: alert.message,
+            status: alert.status,
+            ...(alert.acknowledgedAt ? { acknowledgedAt: alert.acknowledgedAt } : {}),
+            ...(alert.resolvedAt ? { resolvedAt: alert.resolvedAt } : {})
         };
-        const response = await this.http.post('/locations', storageRow);
-        return this.#parseStoredRecord(response.data, field);
     }
 
-    async #updateStoredRecord(field, record) {
-        const id = record.id;
-        const rowRes = await this.http.get(`/locations/${id}`);
-        const row = rowRes.data;
-        const payload = {
-            ...row,
-            [field]: JSON.stringify(record)
+    #mapTelemetry(record, wearables = [], fallback = {}) {
+        const wearable = wearables.find(item =>
+            item.deviceId === fallback.wearableId ||
+            (Number(item.touristId) === Number(record.userId) &&
+                Number(item.activeExpeditionId) === Number(record.expeditionId))
+        );
+        return {
+            ...fallback,
+            id: record.id,
+            incidentId: record.incidentId ?? fallback.incidentId,
+            expeditionId: record.expeditionId,
+            touristId: record.userId ?? fallback.touristId,
+            wearableId: fallback.wearableId ?? wearable?.deviceId,
+            heartRate: record.heartRate,
+            bloodOxygen: record.bloodOxygen,
+            batteryLevel: fallback.batteryLevel ?? wearable?.batteryLevel,
+            connectivity: record.connectivity,
+            recordedAt: record.recordedAt
         };
-        delete payload.id;
-        const response = await this.http.put(`/locations/${id}`, payload);
-        return this.#parseStoredRecord(response.data, field);
     }
 
-    #readStoredRecords(rows, field) {
-        return rows
-            .map(row => this.#parseStoredRecord(row, field))
-            .filter(record => record !== null);
-    }
-
-    #parseStoredRecord(row, field) {
-        const serialized = row[field];
-        if (!serialized) return null;
-        try {
-            const record = JSON.parse(serialized);
-            if (!record || typeof record !== 'object') return null;
-            const message = record.message;
-            return {
-                ...record,
-                ...(field === 'alerts' && typeof message === 'string' && message.startsWith('safety.')
-                    ? { message: `incidents.${message}` }
-                    : {}),
-                id: row.id
-            };
-        } catch {
-            return null;
-        }
+    #mapWearable(wearable, fallback = {}) {
+        return {
+            ...fallback,
+            id: wearable.id,
+            activeExpeditionId: wearable.expeditionId ?? fallback.activeExpeditionId,
+            touristId: wearable.userId ?? fallback.touristId,
+            deviceId: wearable.deviceSerial,
+            batteryLevel: wearable.batteryLevel,
+            connectivity: wearable.status,
+            lastSyncAt: wearable.lastSyncedAt
+        };
     }
 
     #mapLocation(row) {
