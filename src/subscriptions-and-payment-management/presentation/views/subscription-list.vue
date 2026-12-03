@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSubscriptionStore } from '../../application/subscription.store.js';
 import { Subscription } from '../../domain/subscription.entity.js';
@@ -11,6 +11,13 @@ const saving = ref(false);
 const editingId = ref(null);
 const formError = ref('');
 const form = ref(emptyForm());
+// Clear previous API errors whenever the dialog closes.
+watch(dialogVisible, (visible) => {
+  if (!visible) {
+    store.clearErrors();
+    formError.value = '';
+  }
+});
 
 function emptyForm() {
   return { agencyId: null, planId: null, status: 'PENDING', activatedAt: '' };
@@ -141,7 +148,7 @@ async function remove(subscription) {
         <button type="button" class="subscription-action" :disabled="!store.plans.length" @click="openNew">
           + {{ t('billing_admin.create_subscription') }}
         </button>
-        <span v-if="!store.loading && !store.errors.length" class="count">
+        <span v-if="!store.loading" class="count">
           {{ store.subscriptions.length }} {{ locale === 'es' ? 'registros' : 'records' }}
         </span>
       </div>
@@ -150,11 +157,12 @@ async function remove(subscription) {
     <p v-if="store.loading" role="status" aria-live="polite">
       {{ t('billing_admin.loading_subscriptions') }}
     </p>
-    <p v-else-if="store.errors.length" role="alert">
+    <!-- Display API errors without hiding subscription records. -->
+    <p v-if="store.errors.length" role="alert">
       {{ store.errors.map(error => error.message).join(', ') }}
     </p>
 
-    <div v-else-if="store.subscriptions.length" class="subscriptions-grid">
+    <div v-if="!store.loading && store.subscriptions.length" class="subscriptions-grid">
       <article v-for="(subscription, index) in store.subscriptions" :key="subscription.id" class="subscription-card">
         <div class="card-header">
           <strong>{{ t('billing_admin.subscriptions_title') }} #{{ index + 1 }}</strong>
@@ -188,7 +196,7 @@ async function remove(subscription) {
         </div>
       </article>
     </div>
-    <div v-else class="billing-empty">
+    <div v-else-if="!store.loading" class="billing-empty">
       <p>{{ t(store.plans.length ? 'billing_admin.empty_subscriptions' : 'billing_admin.no_plans') }}</p>
     </div>
 
