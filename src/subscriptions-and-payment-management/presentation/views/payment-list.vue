@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSubscriptionStore } from '../../application/subscription.store.js';
 import { Payment } from '../../domain/payment.entity.js';
@@ -10,6 +10,12 @@ const dialogVisible = ref(false);
 const saving = ref(false);
 const editingId = ref(null);
 const form = ref(emptyForm());
+// Clear API errors whenever the payment dialog closes.
+watch(dialogVisible, (visible) => {
+  if (!visible) {
+    store.clearErrors();
+  }
+});
 
 function toLocalDateTime(value) {
   if (!value) return '';
@@ -140,7 +146,7 @@ async function remove(payment) {
       <button type="button" class="payment-action" :disabled="!store.plans.length" @click="openNew">
         + {{ t('billing_admin.register_payment') }}
       </button>
-      <span v-if="!store.loading && !store.errors.length" class="count">
+      <span v-if="!store.loading" class="count">
         {{ store.payments.length }} {{ locale === 'es' ? 'registros' : 'records' }}
       </span>
     </header>
@@ -148,10 +154,11 @@ async function remove(payment) {
     <p v-if="store.loading" role="status" aria-live="polite">
       {{ t('billing_admin.loading_payments') }}
     </p>
-    <p v-else-if="store.errors.length" role="alert">
+    <!-- Display API errors without hiding payment records. -->
+    <p v-if="store.errors.length" role="alert">
       {{ store.errors.map(error => error.message).join(', ') }}
     </p>
-    <div v-else-if="store.payments.length" class="payments-grid">
+    <div v-if="!store.loading && store.payments.length" class="payments-grid">
       <article v-for="payment in store.payments" :key="payment.id" class="payment-card">
         <div class="card-header">
           <strong>{{ t('billing_admin.payments_title') }} #{{ payment.id }}</strong>
@@ -180,7 +187,7 @@ async function remove(payment) {
         </div>
       </article>
     </div>
-    <div v-else class="billing-empty">
+    <div v-else-if="!store.loading" class="billing-empty">
       <p>{{ t(store.plans.length ? 'billing_admin.empty_payments' : 'billing_admin.no_plans') }}</p>
     </div>
 
@@ -220,6 +227,10 @@ async function remove(payment) {
 
         <label for="payment-requested-at">{{ t('billing_admin.requested_at') }}</label>
         <input id="payment-requested-at" v-model="form.requestedAt" type="datetime-local" required />
+        <!-- Show API validation errors inside the payment form. -->
+        <p v-if="store.errors.length" class="form-error" role="alert">
+          {{ store.errors.map(error => error.message).join(', ') }}
+        </p>
 
         <div class="form-actions">
           <button type="submit" class="payment-action" :disabled="saving">
@@ -264,4 +275,11 @@ async function remove(payment) {
 .payment-form label { font-size: 14px; font-weight: 600; color: #173d30; }
 .payment-form input, .payment-form select { width: 100%; min-height: 40px; padding: 10px; border: 1px solid #ccd8d0; border-radius: 7px; font: inherit; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+/* Highlight payment validation errors. */
+.form-error {
+  color: #b42318;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin: 0.5rem 0;
+}
 </style>
