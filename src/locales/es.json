@@ -231,6 +231,8 @@
       "status-required": "El estado es obligatorio.",
       "schedule-required": "Selecciona un horario de tour.",
       "guide-required": "Selecciona un guía.",
+      "guide-already-assigned-same-day": "No se puede asignar este guía: ya tiene otro tour activo en la fecha seleccionada.",
+      "save-failed": "El servidor no proporcionó más detalles. Verifica los datos e inténtalo nuevamente.",
       "coordinates-required": "Las dos coordenadas actuales son obligatorias.",
       "coordinates-range": "La latitud debe estar entre -90 y 90 y la longitud entre -180 y 180.",
       "latitude-range": "La latitud debe estar entre -90 y 90.",

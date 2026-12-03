@@ -6,6 +6,7 @@ import {useRoute, useRouter} from "vue-router";
 import useTourMonitoringStore from "../../application/tour-monitoring.store.js";
 import useTourManagementStore from "../../../tour-management/application/tour-management.store.js";
 import useIamStore from "../../../iam/application/iam.store.js";
+import useProfileStore from "../../../profiles/application/profile.store.js";
 import {ActiveTour} from "../../domain/model/active-tour.entity.js";
 
 const {t} = useI18n();
@@ -15,6 +16,7 @@ const router = useRouter();
 const monitoringStore = useTourMonitoringStore();
 const tourManagementStore = useTourManagementStore();
 const iamStore = useIamStore();
+const profileStore = useProfileStore();
 
 const {errors: monitoringErrors, guides, guidesLoaded, activeTours, activeToursLoaded} =
     storeToRefs(monitoringStore);
@@ -25,6 +27,8 @@ const {checkpointErrors} = storeToRefs(tourManagementStore);
 const {fetchTours, fetchTourSchedules, fetchCheckpoints} = tourManagementStore;
 const {users, usersLoaded} = storeToRefs(iamStore);
 const {fetchUsers} = iamStore;
+const {profiles, profilesLoaded} = storeToRefs(profileStore);
+const {fetchProfiles} = profileStore;
 
 const isEdit = computed(() => Boolean(route.params.id));
 const submitted = ref(false);
@@ -73,11 +77,14 @@ const availableSchedules = computed(() => {
 
 const guideOptions = computed(() => guides.value.map(guide => {
   const user = guide.user ?? users.value.find(item => String(item.id) === String(guide.userId));
-  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  const profile = profiles.value.find(item => String(item.userId) === String(guide.userId));
+  const profileName = profile?.fullName?.trim() ||
+      [profile?.firstName, profile?.lastName].filter(Boolean).join(" ").trim();
+  const userName = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim();
   return {
     ...guide,
     id: String(guide.id),
-    displayName: name || t("activeTour.guide_fallback", {id: guide.id}),
+    displayName: profileName || userName || t("activeTour.guide_fallback", {id: guide.id}),
   };
 }));
 
@@ -113,6 +120,39 @@ function toLocalDateTime(value) {
   if (Number.isNaN(date.getTime())) return "";
   const pad = number => String(number).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function getErrorDetails(value) {
+  if (typeof value === "string") return [value.trim()].filter(Boolean);
+  if (Array.isArray(value)) return value.flatMap(getErrorDetails);
+  if (!value || typeof value !== "object") return [];
+
+  const details = ["detail", "message", "title", "error"]
+      .flatMap(key => getErrorDetails(value[key]));
+  if (value.errors && typeof value.errors === "object" && !Array.isArray(value.errors)) {
+    details.push(...Object.values(value.errors).flatMap(getErrorDetails));
+  } else {
+    details.push(...getErrorDetails(value.errors));
+  }
+  return details;
+}
+
+function getErrorMessage(error) {
+  const details = getErrorDetails(error?.response?.data);
+  const message = details.join(" ").toLocaleLowerCase();
+  const guideConflict =
+      /(guide|gu[ií]a)/.test(message) &&
+      /(active tour|tour activo)/.test(message) &&
+      /(same day|same date|already|assigned|another|mismo d[ií]a|misma fecha|ya tiene|asignad)/.test(message);
+
+  if (guideConflict) return t("activeTour.error.guide-already-assigned-same-day");
+  if (details.length) return [...new Set(details)].join(" · ");
+
+  const originalMessage = error?.message;
+  if (originalMessage && !/^request failed with status code \d+$/i.test(originalMessage)) {
+    return originalMessage;
+  }
+  return t("activeTour.error.save-failed");
 }
 
 function onTourChange() {
@@ -176,6 +216,7 @@ watch(
 onMounted(() => {
   if (!guidesLoaded.value) fetchGuides();
   if (!usersLoaded.value) fetchUsers();
+  if (!profilesLoaded.value) fetchProfiles();
   if (!toursLoaded.value) fetchTours();
   if (!tourSchedulesLoaded.value) fetchTourSchedules();
   if (!checkpointsLoaded.value) fetchCheckpoints();
@@ -286,7 +327,7 @@ async function saveActiveTour() {
               :options="guideOptions"
               option-label="displayName"
               option-value="id"
-              :loading="!guidesLoaded || !usersLoaded"
+              :loading="!guidesLoaded || !usersLoaded || !profilesLoaded"
               :disabled="!guidesLoaded || !usersLoaded || !guideOptions.length"
               :placeholder="guideOptions.length ? t('activeTour.select-guide') : t('activeTour.no-guides')"
               required
@@ -410,7 +451,7 @@ async function saveActiveTour() {
       </form>
 
       <div v-if="formErrors.length" class="active-tour-form-error" role="alert">
-        {{ t("activeTour.form-error") }}: {{ formErrors.map(error => error.message).join(", ") }}
+        {{ t("activeTour.form_error") }}: {{ formErrors.map(getErrorMessage).join(", ") }}
       </div>
     </div>
   </section>

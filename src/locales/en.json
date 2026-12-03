@@ -230,6 +230,8 @@
       "status-required": "Status is required.",
       "schedule-required": "Select a tour schedule.",
       "guide-required": "Select a tour guide.",
+      "guide-already-assigned-same-day": "This guide cannot be assigned because they already have another active tour on the selected date.",
+      "save-failed": "The server did not provide further details. Check the information and try again.",
       "coordinates-required": "Both current coordinates are required.",
       "coordinates-range": "Latitude must be between -90 and 90, and longitude between -180 and 180.",
       "latitude-range": "Latitude must be between -90 and 90.",
