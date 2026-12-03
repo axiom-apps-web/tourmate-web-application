@@ -9,7 +9,7 @@ import useTourManagementStore from "../../../tour-management/application/tour-ma
 import useIamStore from "../../../iam/application/iam.store.js";
 import useProfileStore from "../../../profiles/application/profile.store.js";
 
-const {t} = useI18n();
+const {t, locale} = useI18n();
 const router = useRouter();
 const confirm = useConfirm();
 
@@ -74,6 +74,16 @@ function getGuideName(guideId) {
 
 function getMaximumCapacity(tourScheduleId) {
   return findById(tourSchedules.value, tourScheduleId)?.maxCapacity ?? '—';
+}
+
+function formatStartedAt(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale.value === 'es' ? 'es-PE' : 'en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
 }
 
 function navigateToNew() {
@@ -165,6 +175,13 @@ function confirmDelete(activeTour) {
               {{ t('activeTours.max_capacity') }}
             </dt>
             <dd>{{ getMaximumCapacity(activeTour.tourScheduleId) }}</dd>
+          </div>
+          <div class="tour-card__detail">
+            <dt>
+              <i class="pi pi-calendar" aria-hidden="true"></i>
+              {{ t('activeTour.startedAt') }}
+            </dt>
+            <dd>{{ formatStartedAt(activeTour.startedAt) }}</dd>
           </div>
         </dl>
 
