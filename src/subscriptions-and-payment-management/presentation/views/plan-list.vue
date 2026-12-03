@@ -19,14 +19,24 @@ onMounted(() => {
 });
 
 function openNew() {
+  // Clear previous errors when opening the new plan form.
+  store.clearErrors();
+
   editingId.value = null;
   form.value = {name: '', priceAmount: null, priceCurrency: 'USD'};
   dialogVisible.value = true;
 }
 
 function openEdit(plan) {
+  // Clear previous errors when opening the edit plan form.
+  store.clearErrors();
+
   editingId.value = plan.id;
-  form.value = {name: plan.name, priceAmount: plan.priceAmount, priceCurrency: plan.priceCurrency};
+  form.value = {
+    name: plan.name,
+    priceAmount: plan.priceAmount,
+    priceCurrency: plan.priceCurrency
+  };
   dialogVisible.value = true;
 }
 
@@ -74,10 +84,11 @@ async function remove(plan) {
 
     <p v-if="store.loading" role="status" aria-live="polite">{{ t('billing_admin.loading_plans') }}</p>
 
-    <p v-else-if="store.errors.length" role="alert">{{ store.errors.map(error => error.message).join(', ') }}</p>
-
-
-    <div v-else-if="store.plans.length" class="plans-grid">
+    <!-- Display API errors without hiding the plan list. -->
+    <p v-if="store.errors.length" role="alert">
+      {{ store.errors.map(error => error.message).join(', ') }}
+    </p>
+    <div v-if="!store.loading && store.plans.length" class="plans-grid">
     <article
         v-for="plan in store.plans"
         :key="plan.id"
@@ -105,6 +116,10 @@ async function remove(plan) {
         <input id="plan-price" v-model.number="form.priceAmount" type="number" min="0" step="0.01" required>
         <label for="plan-currency">{{ t('billing_admin.currency') }}</label>
         <input id="plan-currency" v-model.trim="form.priceCurrency" required maxlength="3">
+        <!-- Show validation errors inside the plan form. -->
+        <p v-if="store.errors.length" role="alert" class="form-error">
+          {{ store.errors.map(error => error.message).join(', ') }}
+        </p>
         <div class="resource-form__actions">
           <pv-button type="submit" :label="editingId ? t('billing_admin.save_changes') : t('billing_admin.create_plan')" icon="pi pi-save" :loading="saving" />
           <pv-button type="button" :label="t('billing_admin.cancel')" severity="secondary" outlined @click="dialogVisible = false" />
@@ -237,6 +252,13 @@ async function remove(plan) {
   font-size: 16px;
   color: #276347;
   margin: 0;
+}
+/* Highlight API validation errors in the plan form. */
+.form-error {
+  color: #b42318;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin: 0.5rem 0;
 }
 
 </style>

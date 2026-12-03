@@ -76,7 +76,13 @@ export const useSubscriptionStore = defineStore('subscription', () => {
       else collection.value[index] = saved;
       return true;
     } catch (error) {
-      errors.value.push(error);
+      // Extract the business error message returned by the backend.
+      const message =
+          error.response?.data?.message ||
+          error.message ||
+          'An unexpected error occurred.';
+
+      errors.value.push({ message });
       return false;
     }
   }
