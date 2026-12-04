@@ -111,6 +111,7 @@
     "status_inactive": "Inactivo",
     "checkpoints": "Checkpoints",
     "add_checkpoint": "Agregar checkpoint",
+    
     "error": {
       "agency_id_required": "El ID de la agencia es obligatorio.",
       "title_required": "El título del tour es obligatorio.",
@@ -151,6 +152,7 @@
     "delete_schedule_confirm": "¿Eliminar el horario de {tour}?",
     "schedule_summary": "{departure} · {capacity} cupos · {status}",
     "delete": "Eliminar horario de tour",
+    "no_participants": "Sin participantes",
     "error": {
       "tour_id_required": "El ID del tour es obligatorio.",
       "departure_date_time_required": "La fecha y hora de salida son obligatorias.",

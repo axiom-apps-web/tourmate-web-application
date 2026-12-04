@@ -154,6 +154,7 @@
     "participants": "Participants",
     "spots_left": "Spots left",
     "add_participant": "Add participant",
+    "no_participants": "No participants",
     "error": {
       "tour_id_required": "Tour ID is required.",
       "departure_date_time_required": "Departure date and time are required.",
