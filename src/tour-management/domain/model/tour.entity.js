@@ -26,9 +26,9 @@ export class Tour {
             title = '',
             description = '',
             duration = '',
-            difficulty = '',
-            priceAmount = 0.0,
-            priceCurrency= '',
+            difficultyLevel = '',
+            amount = 0.0,
+            currency= '',
             status= ''}) {
 
         this.id = id;
@@ -36,9 +36,9 @@ export class Tour {
         this.title = title;
         this.description = description;
         this.duration = duration;
-        this.difficulty = difficulty;
-        this.priceAmount = priceAmount;
-        this.priceCurrency = priceCurrency;
+        this.difficulty = difficultyLevel;
+        this.priceAmount = amount;
+        this.priceCurrency = currency;
         this.status = status;
     }
 }
