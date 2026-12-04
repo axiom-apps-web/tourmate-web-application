@@ -20,11 +20,13 @@ export class TourSchedule {
         departureDateTime = '',
         maxCapacity = 0,
         status = '',
+        participants = []
                 }) {
         this.id = id;
         this.tourId = tourId;
         this.departureDateTime = departureDateTime;
         this.maxCapacity = maxCapacity;
         this.status = status;
+        this.participants = participants;
     }
 }
