@@ -109,6 +109,8 @@
     "difficulty_hard": "Hard",
     "status_active": "Active",
     "status_inactive": "Inactive",
+    "checkpoints": "Checkpoints",
+    "add_checkpoint": "Add checkpoint",
     "error": {
       "agency_id_required": "Agency ID is required.",
       "title_required": "Tour title is required.",
@@ -149,11 +151,15 @@
     "delete_schedule_confirm": "Delete the schedule for {tour}?",
     "schedule_summary": "{departure} · {capacity} seats · {status}",
     "delete": "Delete tour schedule",
+    "participants": "Participants",
+    "spots_left": "Spots left",
+    "add_participant": "Add participant",
     "error": {
       "tour_id_required": "Tour ID is required.",
       "departure_date_time_required": "Departure date and time are required.",
       "max_capacity_required": "Maximum capacity is required."
     }
+    
   },
   "activeTours": {
     "list_title": "Active Tours",

@@ -109,6 +109,8 @@
     "difficulty_hard": "Difícil",
     "status_active": "Activo",
     "status_inactive": "Inactivo",
+    "checkpoints": "Checkpoints",
+    "add_checkpoint": "Agregar checkpoint",
     "error": {
       "agency_id_required": "El ID de la agencia es obligatorio.",
       "title_required": "El título del tour es obligatorio.",
