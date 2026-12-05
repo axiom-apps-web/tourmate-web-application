@@ -6,6 +6,7 @@ import useTourManagementStore from "../../application/tour-management.store.js";
 import {computed, onMounted, ref} from "vue";
 import {TourSchedule} from "../../domain/model/tour-schedule.entity.js";
 import {useI18n} from "vue-i18n";
+import {DatePicker as PvDatePicker} from "primevue";
 
 const route = useRoute()
 const router = useRouter()
