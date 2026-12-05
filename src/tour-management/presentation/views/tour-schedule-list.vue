@@ -10,7 +10,7 @@ const router = useRouter();
 const confirm = useConfirm();
 
 const { tourSchedules, tours,  errors, tourSchedulesLoaded } = toRefs(store);
-const { fetchTourSchedules, fetchTours } = store
+const { fetchTourSchedules, fetchTours, deleteTourSchedule } = store
 
 onMounted(() => {
   if(!tourSchedulesLoaded.value) {
@@ -108,26 +108,36 @@ const toggleMenu = (event, schedule) => {
 
 const menuItems = computed(() => [
   {
-    label: t('tour_schedules.add_participant'),
-    icon: 'pi pi-user-plus',
-    command: () => emit('add-participant', activeSchedule.value)
-  },
-  {
     label: t('tour_schedules.edit'),
     icon: 'pi pi-pencil',
-    command: () => emit('edit', activeSchedule.value)
+    command: () => navigateToForm(activeSchedule.value)
   },
   {
     label: t('tour_schedules.delete'),
     icon: 'pi pi-trash',
     class: 'schedule-menu-item-danger',
-    command: () => emit('delete', activeSchedule.value)
+    command: () => deleteTourSchedule(activeSchedule.value)
   }
 ]);
+
+const navigateToForm = (tourSchedule) => {
+  router.push({ name: 'tour-management-tour-schedules-edit', params: { id: tourSchedule.id } });
+}
+
+const navigateToCreate = () => {
+  router.push({ name: 'tour-management-tour-schedules-new' });
+}
+
 </script>
 
 <template>
+
+  
+  
   <section class="schedule-list" :aria-label="t('tour_schedules.title')">
+
+    <pv-button icon="pi pi-plus" :label="t('tour_schedules.add')" class="new-button" size="small" @click="navigateToCreate" />
+    
     <ul v-if="items.length" class="schedule-list__items">
       <li v-for="item in items" :key="item.id">
         <article
@@ -173,53 +183,7 @@ const menuItems = computed(() => [
               </div>
 
               
-              <div class="schedule__foot">
-                <div class="capacity" :class="`capacity--${item.load}`">
-                  <div class="capacity__row">
-                    <span class="capacity__count">
-                      <strong>{{ item.count }}</strong>/{{ item.max }} {{ t('tour_schedules.participants') }}
-                    </span>
-                    <span class="capacity__hint">
-                      {{ item.full ? t('tour_schedules.full') : `${item.left} ${t('tour_schedules.spots_left')}` }}
-                    </span>
-                  </div>
-                  <div
-                      class="capacity__track"
-                      role="progressbar"
-                      :aria-valuenow="item.count"
-                      aria-valuemin="0"
-                      :aria-valuemax="item.max"
-                      :aria-label="t('tour_schedules.capacity')"
-                  >
-                    <span class="capacity__fill" :style="{ width: `${item.percent}%` }"></span>
-                  </div>
-                </div>
-
-                <div class="schedule__people">
-                  <div v-if="item.count" class="avatars" aria-hidden="true">
-                    <span v-for="(name, i) in item.avatars" :key="i" class="avatar" :title="name">
-                      {{ initialsOf(name) }}
-                    </span>
-                    <span v-if="item.extra" class="avatar avatar--more">+{{ item.extra }}</span>
-                  </div>
-                  <span v-else class="schedule__empty">{{ t('tour_schedules.no_participants') }}</span>
-
-                  <pv-button
-                      v-if="item.count"
-                      class="schedule__toggle"
-                      :icon="isExpanded(item.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
-                      :aria-label="isExpanded(item.id) ? t('tour_schedules.hide_list') : t('tour_schedules.show_list')"
-                      :title="isExpanded(item.id) ? t('tour_schedules.hide_list') : t('tour_schedules.show_list')"
-                      text
-                      rounded
-                      size="small"
-                      severity="secondary"
-                      :aria-expanded="isExpanded(item.id)"
-                      :aria-controls="`schedule-people-${item.id}`"
-                      @click="toggleExpanded(item.id)"
-                  />
-                </div>
-              </div>
+              
             </div>
           </div>
           
@@ -253,6 +217,10 @@ const menuItems = computed(() => [
 </template>
 
 <style scoped>
+
+.new-button {
+  margin-bottom: 32px;
+}
 
 .schedule-list {
   width: 100%;
