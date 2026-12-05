@@ -105,12 +105,18 @@
     "delete_confirm": "Delete “{title}”? This action cannot be undone.",
     "form_description": "Add the route information, difficulty and pricing for this experience.",
     "difficulty_easy": "Easy",
-    "difficulty_medium": "Medium",
+    "difficulty_medium": "Moderate",
     "difficulty_hard": "Hard",
     "status_active": "Active",
     "status_inactive": "Inactive",
     "checkpoints": "Checkpoints",
     "add_checkpoint": "Add checkpoint",
+    "status_draft": "Draft",
+    "publish": "Publish",
+    "mark_unavailable": "Make unavailable",
+    "unavailable_requires_published": "Published required",
+    "status_unavailable": "Unavailable",
+    "status_locked": "Locked",
     "error": {
       "agency_id_required": "Agency ID is required.",
       "title_required": "Tour title is required.",
@@ -118,6 +124,24 @@
       "duration_required": "Duration is required.",
       "price_amount_required": "Price is required."
     }
+  },
+  "checkpoints": {
+    "title": "Checkpoints",
+    "name_placeholder": "Name",
+    "add": "Add a checkpoint",
+    "edit": "Edit",
+    "delete": "Delete",
+    "new_title": "New Checkpoint",
+    "form_description": "Add a new checkpoint",
+    "name": "Name",
+    "order": "Order",
+    "x_axis": "X axis",
+    "y_axis": "Y axis",
+    "description": "Description",
+    "description_placeholder": "This is the start point",
+    "create": "Create",
+    "start": "Start",
+    "end": "End"
   },
   "tour_schedules": {
     "list_title": "Tour Schedules",
@@ -155,12 +179,33 @@
     "spots_left": "Spots left",
     "add_participant": "Add participant",
     "no_participants": "No participants",
+    "add": "Add a tour Schedule",
     "error": {
       "tour_id_required": "Tour ID is required.",
       "departure_date_time_required": "Departure date and time are required.",
       "max_capacity_required": "Maximum capacity is required."
     }
     
+  },
+  "schedules": {
+    "edit_title": "Edit",
+    "form_description": "tour schedule form",
+    "tour": "Tour",
+    "departure": "Departure",
+    "max_capacity": "Max capacity",
+    "status_opened": "Opened",
+    "status_closed": "Closed",
+    "reopen": "Reopen",
+    "reopen_hint": "Must be closed first",
+    "close": "Close",
+    "status": "Status",
+    "min_capacity_hint": "Must be greather than zero",
+    "close_hint": "Must be opened first",
+    "new_title": "New",
+    "tour_placeholder": "Any",
+    "departure_placeholder": "Any",
+    "create": "Create",
+    "update": "Update"
   },
   "activeTours": {
     "list_title": "Active Tours",
