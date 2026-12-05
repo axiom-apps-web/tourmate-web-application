@@ -87,4 +87,30 @@ export class TourManagementApi extends BaseApi {
     deleteTourSchedule(id) {
         return this.#tourSchedulesEndpoint.delete(id)
     }
+    
+    createCheckpoint(resource, tourId){
+        return this.http.post(`${toursApiBaseUrl}${toursEndpointPath}/${tourId}/checkpoints`, resource)
+    }
+    
+    changeStatus(status, tourId){
+        switch(status){
+            case 'PUBLISHED': {
+                return this.http.post(`${toursApiBaseUrl}${toursEndpointPath}/${tourId}/publish`)
+            }
+            case 'UNAVAILABLE': {
+                return this.http.post(`${toursApiBaseUrl}${toursEndpointPath}/${tourId}/make-unavailable`)
+            }
+        }
+    }
+
+    changeTourScheduleStatus(status, tourScheduleId){
+        switch(status){
+            case 'OPENED': {
+                return this.http.post(`${tourSchedulesApiBaseUrl}${tourSchedulesEndpointPath}/${tourScheduleId}/open`)
+            }
+            case 'CLOSED': {
+                return this.http.post(`${tourSchedulesApiBaseUrl}${tourSchedulesEndpointPath}/${tourScheduleId}/close`)
+            }
+        }
+    }
 }
