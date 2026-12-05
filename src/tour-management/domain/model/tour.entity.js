@@ -29,16 +29,18 @@ export class Tour {
             difficultyLevel = '',
             amount = 0.0,
             currency= '',
-            status= ''}) {
+            status= '',
+            checkpoints = []}) {
 
         this.id = id;
         this.agencyId = agencyId;
         this.title = title;
         this.description = description;
         this.duration = duration;
-        this.difficulty = difficultyLevel;
-        this.priceAmount = amount;
-        this.priceCurrency = currency;
+        this.difficultyLevel = difficultyLevel;
+        this.amount = amount;
+        this.currency = currency;
         this.status = status;
+        this.checkpoints = checkpoints;
     }
 }
