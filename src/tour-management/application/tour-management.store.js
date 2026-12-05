@@ -147,6 +147,53 @@ const useTourManagementStore = defineStore('tour-management',() => {
             return false
         }
     }
+    
+    async function addCheckpoint(checkpoint, tourId) {
+        try {
+            const response = await tourManagementApi.createCheckpoint(checkpoint, tourId)
+            const resource = response.data
+            const newCheckpoint = CheckpointAssembler.toEntityFromResource(resource)
+            const index = tours.value.findIndex(t => t.id === tourId)
+            if (index !== -1) {
+                const tour = tours.value[index]
+                tour.checkpoints.push(newCheckpoint)
+                tours.value[index] = tour
+            }
+            return true
+            
+        } catch (error) {
+            errors.value.push(error)
+            return false
+        }
+    }
+    
+    async function changeStatus(status, tourId){
+        try{
+            const response = await tourManagementApi.changeStatus(status, tourId)
+            const resource = response.data
+            const updatedTour = TourAssembler.toEntityFromResource(resource)
+            const index = tours.value.findIndex(tour => tour.id === updatedTour.id)
+            if(index !== -1) tours.value[index] = updatedTour
+            return true
+        } catch (error) {
+            errors.value.push(error)
+            return false
+        }
+    }
+
+    async function changeTourScheduleStatus(status, tourScheduleId){
+        try{
+            const response = await tourManagementApi.changeTourScheduleStatus(status, tourScheduleId)
+            const resource = response.data
+            const updatedTour = TourScheduleAssembler.toEntityFromResource(resource)
+            const index = tourSchedules.value.findIndex(tour => tour.id === updatedTour.id)
+            if(index !== -1) tourSchedules.value[index] = updatedTour
+            return true
+        } catch (error) {
+            errors.value.push(error)
+            return false
+        }
+    }
 
     return {
         tours,
@@ -167,7 +214,10 @@ const useTourManagementStore = defineStore('tour-management',() => {
         updateTour,
         updateTourSchedule,
         deleteTour,
-        deleteTourSchedule
+        deleteTourSchedule,
+        addCheckpoint,
+        changeStatus,
+        changeTourScheduleStatus
     }
 })
 
