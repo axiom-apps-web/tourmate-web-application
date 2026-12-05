@@ -31,7 +31,7 @@ const menuItems = computed(() => [
 
 
 const difficultyLevel = computed(() => {
-  const d = String(props.tour.difficulty ?? '').toLowerCase();
+  const d = String(props.tour.difficultyLevel ?? '').toLowerCase();
   if (/(hard)/.test(d)) return 3;
   if (/(medium)/.test(d)) return 2;
   return 1;
@@ -100,7 +100,7 @@ const coverShift = computed(() => {
         <div
             class="tour-difficulty"
             role="group"
-            :aria-label="`${t('tours.difficulty')}: ${tour.difficulty}`"
+            :aria-label="`${t('tours.difficulty')}: ${tour.difficultyLevel}`"
         >
           <span class="tour-difficulty__bars" aria-hidden="true">
             <i
@@ -110,7 +110,7 @@ const coverShift = computed(() => {
                 :style="{ height: `${0.45 + n * 0.25}rem` }"
             ></i>
           </span>
-          <span class="tour-difficulty__label">{{ tour.difficulty }}</span>
+          <span class="tour-difficulty__label">{{ tour.difficultyLevel }}</span>
         </div>
 
         <span class="tour-status" :class="`tour-status--${statusTone}`">
@@ -144,8 +144,8 @@ const coverShift = computed(() => {
     <footer class="tour-item__footer">
       <span class="tour-item__price-label">{{ t('tours.price') }}</span>
       <p class="tour-item__price">
-        <strong>{{ tour.priceAmount }}</strong>
-        <span>{{ tour.priceCurrency }}</span>
+        <strong>{{ tour.amount }}</strong>
+        <span>{{ tour.currency }}</span>
       </p>
     </footer>
   </article>
