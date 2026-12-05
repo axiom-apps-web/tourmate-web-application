@@ -30,6 +30,14 @@ const navigateToScheduleList = () => {
   router.push({name: 'tour-management-tour-schedules'});
 }
 
+const navigateToCheckpoints = (tour) => {
+  router.push({name: 'tour-management-checkpoints', params: {id: tour.id}});
+}
+
+const navigateToCheckpointForm = (tour) => {
+  router.push({name: 'tour-management-checkpoints-new', params: {id: tour.id}})
+}
+
 const confirmDelete = (tour) => {
   confirm.require({
     message: t('tours.delete_confirm', {title: tour.title}),
@@ -89,6 +97,8 @@ const confirmDelete = (tour) => {
           :tour="tour"
           @edit="navigateToEdit"
           @delete="confirmDelete"
+          @viewCheckpoints="navigateToCheckpoints"
+          @addCheckpoint="navigateToCheckpointForm"
       />
     </div>
   </section>
